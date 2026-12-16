@@ -1,0 +1,65 @@
+{
+  "frames": [
+    { "key": "f_notes", "title": "Apuntes de Reunión · Sprint 12", "type": "notes" },
+    { "key": "f_docs", "title": "Documentación · Módulo Auth", "type": "docs" }
+  ],
+  "shapes": [
+    {
+      "key": "n1",
+      "frameKey": "f_notes",
+      "kind": "sticky",
+      "stickyColor": "light_yellow",
+      "html": "<p><strong>Objetivo:</strong> Reducir tiempo de login</p>",
+      "x": 180,
+      "y": 240,
+      "width": 200,
+      "height": 200
+    },
+    {
+      "key": "n2",
+      "frameKey": "f_notes",
+      "kind": "sticky",
+      "stickyColor": "light_green",
+      "html": "<p><strong>Acuerdo:</strong> Activar OAuth2 + refresh tokens</p>",
+      "x": 450,
+      "y": 240,
+      "width": 200,
+      "height": 200
+    },
+    {
+      "key": "n3",
+      "frameKey": "f_notes",
+      "kind": "sticky",
+      "stickyColor": "light_pink",
+      "html": "<p><strong>Pendiente:</strong> Revisar expiración de sesión</p>",
+      "x": 720,
+      "y": 240,
+      "width": 200,
+      "height": 200
+    },
+    {
+      "key": "d1",
+      "frameKey": "f_docs",
+      "kind": "text",
+      "html": "<p><strong>Endpoints principales</strong></p><p>POST /auth/login<br>POST /auth/refresh</p>",
+      "x": 240,
+      "y": 220,
+      "width": 360,
+      "height": 100
+    },
+    {
+      "key": "d2",
+      "frameKey": "f_docs",
+      "kind": "shape",
+      "shape": "round_rectangle",
+      "html": "<p><strong>Token JWT</strong></p><p>TTL: 15 min</p>",
+      "x": 620,
+      "y": 220,
+      "width": 240,
+      "height": 100
+    }
+  ],
+  "connectors": [
+    { "from": "d1", "to": "d2", "caption": "emite", "shape": "straight" }
+  ]
+}

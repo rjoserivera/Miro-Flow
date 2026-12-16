@@ -1,0 +1,68 @@
+{
+  "frames": [
+    { "key": "f_flow", "title": "Flujo de Agendamiento", "type": "flujo" },
+    { "key": "f_er", "title": "Modelo de Datos", "type": "datos" }
+  ],
+  "shapes": [
+    {
+      "key": "start",
+      "frameKey": "f_flow",
+      "kind": "shape",
+      "shape": "round_rectangle",
+      "html": "<p>Paciente inicia sesión</p>",
+      "x": 180,
+      "y": 240,
+      "width": 200,
+      "height": 80
+    },
+    {
+      "key": "check",
+      "frameKey": "f_flow",
+      "kind": "shape",
+      "shape": "rhombus",
+      "html": "<p>¿Hora disponible?</p>",
+      "x": 460,
+      "y": 240,
+      "width": 160,
+      "height": 120
+    },
+    {
+      "key": "ok",
+      "frameKey": "f_flow",
+      "kind": "shape",
+      "shape": "round_rectangle",
+      "html": "<p>Confirmar reserva</p>",
+      "x": 740,
+      "y": 240,
+      "width": 200,
+      "height": 80
+    },
+    {
+      "key": "t_pac",
+      "frameKey": "f_er",
+      "kind": "entity",
+      "title": "paciente",
+      "html": "<p>PK id</p><p>nombre</p><p>UQ email</p>",
+      "x": 220,
+      "y": 280,
+      "width": 220,
+      "height": 180
+    },
+    {
+      "key": "t_cita",
+      "frameKey": "f_er",
+      "kind": "entity",
+      "title": "cita",
+      "html": "<p>PK id</p><p>FK paciente_id</p><p>fecha_hora</p>",
+      "x": 580,
+      "y": 280,
+      "width": 220,
+      "height": 180
+    }
+  ],
+  "connectors": [
+    { "from": "start", "to": "check", "caption": "", "shape": "straight" },
+    { "from": "check", "to": "ok", "caption": "Sí", "shape": "straight" },
+    { "from": "t_pac", "to": "t_cita", "caption": "1 : N", "shape": "elbowed" }
+  ]
+}
