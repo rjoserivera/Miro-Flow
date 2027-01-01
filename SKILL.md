@@ -1,56 +1,63 @@
 ---
 name: miro-flow
 description: >-
-  Helps you manage your Miro board and organize documentation, study/meeting notes, sticky notes,
-  flowcharts, architecture diagrams, and ER database models directly from text, Markdown, or
-  conversation context using the Miro REST API v2. Use whenever the user wants to organize notes
-  or documentation on Miro, clean up or structure a Miro board, or draw diagrams on Miro.
+  Manages Miro boards and organizes Markdown documentation, meeting or study notes, sticky notes,
+  flowcharts, architecture diagrams, and ER database models via the Miro REST API v2. Use when the
+  user asks to read, organize, clean up, structure, or draw notes, documentation, or diagrams on a
+  Miro board.
 ---
 
 # Miro Flow
 
-Turn unorganized notes, Markdown documentation, meeting summaries, or system specs into clean, color-coded, non-overlapping structures on a **Miro board** using the **Miro REST API v2**.
+Organize unformatted notes, Markdown documentation, meeting transcripts, or technical specs into color-coded, collision-free frames, sticky notes, and diagrams on a Miro board.
 
-No extra AI API key is needed: **you (the AI agent)** read the user's files/notes, inspect the board, design the plan, and use the zero-dependency helper [scripts/miro.mjs](./scripts/miro.mjs) (requires Node.js 20+, zero `npm install`) or direct `fetch` calls.
+## Helper Script (Black Box)
 
-## 1. Onboarding: Ask for Credentials & Links
+Resolve all relative paths from this skill's directory (`<skill-dir>`). Run [miro.mjs](./scripts/miro.mjs) with `--help` first to inspect commands and flags instead of reading its source code:
 
-Before calling the Miro API, check if `MIRO_ACCESS_TOKEN` and `MIRO_BOARD_ID` are already available in environment variables or `.env`.
+```bash
+node "<skill-dir>/scripts/miro.mjs" --help
+```
 
-**If either is missing, ask the user directly and always include these links so they can get them right away:**
-1. **Miro Access Token** (needs `boards:read` and `boards:write` permissions):
-   - Direct link to create/copy token: https://miro.com/app/settings/user-profile/apps
-   - OAuth / App setup docs: https://developers.miro.com/docs/rest-api-build-your-first-hello-world-app
+*(Requires Node.js 20+ with zero `npm install`.)*
+
+## 1. Credential & Board Onboarding
+
+Before calling the Miro API, check whether `MIRO_ACCESS_TOKEN` and the target board URL or ID (`MIRO_BOARD_ID` or user-supplied URL) are available in environment variables or `.env`.
+
+If either value is missing, stop and ask the user for it, always providing these direct links:
+1. **Miro Access Token** (requires `boards:read` and `boards:write` permissions):
+   - Create or copy token: `https://miro.com/app/settings/user-profile/apps`
+   - OAuth / App setup docs: `https://developers.miro.com/docs/rest-api-build-your-first-hello-world-app`
 2. **Miro Board URL or ID** (e.g., `https://miro.com/app/board/XXXX=/`):
-   - Direct link to open their Miro boards: https://miro.com/app/dashboard/
-3. **Target & Scope**: Ask if they want to organize into a **new frame**, **append to an existing frame**, or **preview the layout (`layout --dry-run`) before drawing**.
+   - Open Miro dashboard: `https://miro.com/app/dashboard/`
 
-Never hardcode or commit tokens.
+If the target scope is ambiguous, ask whether to create **new frames**, **append to an existing frame**, or **preview with `--dry-run` first**. Never hardcode, echo into tracked files, or commit `MIRO_ACCESS_TOKEN`.
 
-## 2. What This Skill Helps With
+## 2. Workflow
 
-- **Organize documentation & notes**: Turn `.md` files, class notes, brainstorming dumps, or meeting transcripts into structured frames with sticky notes, text blocks, and summary cards.
-- **Clean up & group existing boards**: Inspect existing frames, group loose notes by topic, or append new sections below existing content without overlapping.
-- **Draw technical diagrams**: Flowcharts (`rhombus` decisions labeled `Sí`/`No` or `Yes`/`No`), architecture diagrams, use cases, and Entity-Relationship (ER) database tables.
-
-## 3. Workflow
-
-1. **Read the current board state** before creating anything:
+1. **Read current board state** before planning changes so existing frames and occupied space (`occupiedUntil`) are respected:
    ```bash
-   node scripts/miro.mjs read --board "$MIRO_BOARD_ID"
+   node "<skill-dir>/scripts/miro.mjs" read --board "<board_url_or_id>"
    ```
-   This returns all existing frames with their coordinates, dimensions, and `occupiedUntil`.
-2. **Design the JSON plan** following [references/miro-api-v2.md](./references/miro-api-v2.md) (and see [examples/notes-and-docs.json](./examples/notes-and-docs.json) or [examples/architecture-and-er.json](./examples/architecture-and-er.json)).
-3. **Validate layout (dry-run)** to compute collision-free frame positions and clamp child coordinates:
+2. **Build a JSON plan** conforming to the schema, frame types, HTML constraints, and coordinate rules in [miro-api-v2.md](./references/miro-api-v2.md). Use [notes-and-docs.json](./examples/notes-and-docs.json) or [architecture-and-er.json](./examples/architecture-and-er.json) as canonical templates. Save temporary plan files in a scratch or OS temp directory rather than inside the user's repository.
+3. **Compute layout and preview with `--dry-run`** to calculate collision-free frame slots, clamp child coordinates, and inspect `framesToCreate`, `framesReused`, `itemsToCreate`, `connectorsToCreate`, `unmatchedShapes`, and `unmatchedConnectors`:
    ```bash
-   node scripts/miro.mjs layout --plan plan.json --board "$MIRO_BOARD_ID" --out plan.json
+   node "<skill-dir>/scripts/miro.mjs" layout --plan "<plan.json>" --board "<board_url_or_id>" --out "<plan.json>"
+   node "<skill-dir>/scripts/miro.mjs" draw --plan "<plan.json>" --board "<board_url_or_id>" --dry-run
    ```
-   *(If `MIRO_BOARD_ID` / token aren't set yet, omit `--board` to test layout locally).*
-4. **Draw onto Miro** (frames → shapes/sticky notes/entities/texts → connectors, with automatic `429` retry):
+   *(Omit `--board` when testing layout locally without credentials.)* Fix any `unmatchedShapes` or `unmatchedConnectors` before proceeding. If the user asked for a preview or the batch is large, present the dry-run summary and confirm before writing to Miro.
+4. **Draw onto Miro**:
    ```bash
-   node scripts/miro.mjs draw --plan plan.json --board "$MIRO_BOARD_ID"
+   node "<skill-dir>/scripts/miro.mjs" draw --plan "<plan.json>" --board "<board_url_or_id>"
    ```
 
-## 4. Direct API Fallback
+## 3. Direct API Fallback
 
-If Node.js 20+ is unavailable, call the Miro REST API v2 directly as documented in [references/miro-api-v2.md](./references/miro-api-v2.md). Always create items in strict order (`frames` → child items → `connectors`) and never retry `POST` on `5xx` errors to avoid duplicates.
+If Node.js 20+ is unavailable, call the Miro REST API v2 endpoints documented in [miro-api-v2.md](./references/miro-api-v2.md) directly in dependency order (`frames` -> child items -> `connectors`). Respect `Retry-After` on `HTTP 429` and never retry `POST` requests on `5xx` responses to prevent duplicate items.
+
+## Verification
+
+1. Confirm `draw --dry-run` exits with code `0` and returns `"unmatchedShapes": []` and `"unmatchedConnectors": []`.
+2. Confirm `draw` exits with code `0` and outputs `"ok": true` with the expected `createdFrames`, `reusedFrames`, `createdItems`, and `createdConnectors` counts.
+3. Run `read --board "<board_url_or_id>"` when final board state confirmation is needed.
